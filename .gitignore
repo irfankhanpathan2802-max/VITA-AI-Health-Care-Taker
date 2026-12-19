@@ -9,6 +9,11 @@ node_modules/
 *.env
 backend/.env
 frontend/.env
+1_frontend/.env
+2_backend/.env
+.firebase/
+uploads/
+*/uploads/
 
 # Build outputs
 dist/

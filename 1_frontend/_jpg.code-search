@@ -1,0 +1,51 @@
+# Query: .jpg
+# ContextLines: 1
+
+13 results - 3 files
+
+backend\src\test_flow.js:
+  80        headers: authHeaders,
+  81:       body: JSON.stringify({ filename: '.jpg' }),
+  82      }).then(r => r.json());
+
+  88        headers: authHeaders,
+  89:       body: JSON.stringify({ filename: 'roti_dal_egg_meal.jpg' }),
+  90      }).then(r => r.json());
+
+frontend\src\components\CameraFoodModal.jsx:
+   97        if (blob) {
+   98:         const file = new File([blob], 'live_camera_capture.jpg', { type: 'image/jpeg' });
+   99          setSelectedFile(file);
+
+  147      setPreviewUrl(resolvedUrl);
+  148:     analyzeImage({ name: 'drive_meal_photo.jpg', url: resolvedUrl });
+  149    };
+
+  171        } else {
+  172:         formData.append('filename', file.name || 'meal.jpg');
+  173          if (file.url) formData.append('imageUrl', file.url);
+
+  492                      handleSampleSelect(
+  493:                       'crispy_dosa_chutney.jpg',
+  494                        'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&q=80',
+
+  506                      handleSampleSelect(
+  507:                       'boiled_eggs_plate.jpg',
+  508                        'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=600&q=80',
+
+  520                      handleSampleSelect(
+  521:                       'rice_and_dal_bowl.jpg',
+  522                        'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80',
+
+  534                      handleSampleSelect(
+  535:                       'idli_sambar_plate.jpg',
+  536                        'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=80',
+
+C:\Users\user\.gemini\antigravity-ide\brain\c7459ba6-2017-4999-892c-b3f7c07d9bd9\implementation_plan.md:
+  20  > 5. **AI Food Vision Fix**:
+  21: >    - Fix folder & Google image uploads (e.g. `dosa.jpg`, `download.jpg`, `eggs.png`).
+  22  >    - Add **Dosa**, **Idli**, **Eggs**, **Rice**, **Dal**, **Paneer**, etc. with exact nutrient division (e.g. *"Rice – 43g Carbs, 4g Protein"*, *"Dosa – 28g Carbs, 4g Protein"*).
+
+  93    - Prioritize exact keyword and visual food matching. 'Egg' maps strictly to Boiled Egg / Omelette, never sprouts.
+  94: - Support images uploaded from folders or Google with generic names (`download.jpg`, `image.png`, `dosa.jpg`, `egg.png`):
+  95    - Add optional food name / Google reference hint in `CameraFoodModal` so users can specify what food they downloaded or let AI auto-detect.

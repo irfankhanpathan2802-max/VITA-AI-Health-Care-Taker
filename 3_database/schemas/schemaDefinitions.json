@@ -1,0 +1,171 @@
+{
+  "database": "MongoDB (vitacare)",
+  "collections": [
+    {
+      "name": "users",
+      "description": "User authentication, identity, and role assignment",
+      "fields": {
+        "fullName": "String (required)",
+        "email": "String (required, unique, indexed)",
+        "mobileNumber": "String (required)",
+        "password": "String (required, hashed via bcryptjs)",
+        "role": "String (enum: ['user', 'admin'], default: 'user')",
+        "isOnboarded": "Boolean (default: false)",
+        "isDemoUser": "Boolean (default: false)",
+        "cognitoSub": "String (optional, Amazon Cognito User Pool subject ID)",
+        "authProvider": "String (enum: ['local-jwt', 'cognito'], default: 'local-jwt')",
+        "createdAt": "Timestamp",
+        "updatedAt": "Timestamp"
+      }
+    },
+    {
+      "name": "profiles",
+      "description": "User biometric profiles, physical metrics, and health goals",
+      "fields": {
+        "userId": "ObjectId (ref: 'User', required, unique)",
+        "name": "String",
+        "age": "Number",
+        "gender": "String (enum: ['Male', 'Female', 'Other', 'Prefer not to say'])",
+        "heightCm": "Number",
+        "weightKg": "Number",
+        "goals": "Array<String>",
+        "healthConditions": "Array<String>",
+        "medications": "Array<String>",
+        "createdAt": "Timestamp",
+        "updatedAt": "Timestamp"
+      }
+    },
+    {
+      "name": "lifestyles",
+      "description": "Circadian routine, work habits, activity, and sleep patterns",
+      "fields": {
+        "userId": "ObjectId (ref: 'User', required, unique)",
+        "workType": "String (enum: ['Student', 'Desk job', 'Teacher', 'Driver', 'Physically active worker', 'Homemaker', 'Other'])",
+        "workActivity": "String (enum: ['Mostly sitting', 'Mostly standing', 'Mixed', 'Physically active'])",
+        "sittingDurationHours": "Number (default: 8)",
+        "standingDurationHours": "Number (default: 2)",
+        "screenTimeHours": "Number (default: 7)",
+        "exerciseLevel": "String (enum: ['Sedentary', 'Lightly active', 'Moderately active', 'Very active'])",
+        "dailySteps": "Number (default: 0)",
+        "sleepTime": "String (default: '23:00')",
+        "wakeUpTime": "String (default: '07:00')",
+        "sleepDurationHours": "Number (default: 8)",
+        "sleepConsistency": "String (enum: ['Very consistent', 'Mostly consistent', 'Irregular'])",
+        "mealRoutine": {
+          "breakfastTime": "String (default: '09:00')",
+          "lunchTime": "String (default: '13:30')",
+          "snackTime": "String (default: '17:00')",
+          "dinnerTime": "String (default: '20:30')"
+        }
+      }
+    },
+    {
+      "name": "meals",
+      "description": "Logged meals with nutritional breakdown and AI verification metadata",
+      "fields": {
+        "userId": "ObjectId (ref: 'User', required)",
+        "mealType": "String (enum: ['breakfast', 'lunch', 'snack', 'dinner'])",
+        "name": "String (required)",
+        "items": "Array<{ name: String, portion: String, calories: Number, protein: Number, carbs: Number, fats: Number, fiber: Number }>",
+        "nutritionTotals": {
+          "calories": "Number (default: 0)",
+          "protein": "Number (default: 0)",
+          "carbs": "Number (default: 0)",
+          "fats": "Number (default: 0)",
+          "fiber": "Number (default: 0)"
+        },
+        "loggedAt": "Date (default: Date.now)",
+        "source": "String (enum: ['manual', 'voice', 'camera'], default: 'manual')",
+        "imageUrl": "String",
+        "imageStorage": "String (enum: ['s3', 'local-fallback', 'external', 'inline', 'none'], default: 'none')",
+        "s3Key": "String (optional, Amazon S3 object key for food image)",
+        "s3Bucket": "String (optional, Amazon S3 bucket name)",
+        "aiConfidence": "Number",
+        "userConfirmed": "Boolean (default: true)"
+      }
+    },
+    {
+      "name": "products",
+      "description": "Curated whole food marketplace catalog and nutrition metrics",
+      "fields": {
+        "name": "String (required)",
+        "category": "String (enum: ['HIGH PROTEIN', 'WHOLE GRAINS', 'HEALTHY SNACKS', 'RECOVERY & BEVERAGES'])",
+        "description": "String (required)",
+        "price": "Number (required)",
+        "stock": "Number (default: 50)",
+        "nutrition": {
+          "calories": "Number",
+          "proteinGrams": "Number",
+          "carbsGrams": "Number",
+          "fatsGrams": "Number",
+          "fiberGrams": "Number"
+        },
+        "ingredients": "Array<String>",
+        "image": "String",
+        "tags": "Array<String>",
+        "rating": "Number (default: 4.8)",
+        "isFeatured": "Boolean (default: false)"
+      }
+    },
+    {
+      "name": "subscriptions",
+      "description": "Nutritional food delivery subscriptions (daily, weekly, monthly)",
+      "fields": {
+        "userId": "ObjectId (ref: 'User', required)",
+        "productId": "ObjectId (ref: 'Product', required)",
+        "plan": "String (enum: ['daily', 'weekly', 'monthly'])",
+        "deliveryTime": "String (default: '08:00 AM')",
+        "deliveryAddress": "String (required)",
+        "status": "String (enum: ['active', 'paused', 'cancelled'], default: 'active')",
+        "startDate": "Date (default: Date.now)",
+        "nextDeliveryDate": "Date"
+      }
+    },
+    {
+      "name": "orders",
+      "description": "Store purchases, checkout items, and fulfillment status",
+      "fields": {
+        "userId": "ObjectId (ref: 'User', required)",
+        "items": "Array<{ product: ObjectId, name: String, quantity: Number, price: Number }>",
+        "totalAmount": "Number (required)",
+        "shippingAddress": "String (required)",
+        "status": "String (enum: ['pending', 'confirmed', 'delivered', 'cancelled'], default: 'confirmed')",
+        "paymentMethod": "String (default: 'COD')",
+        "createdAt": "Timestamp"
+      }
+    },
+    {
+      "name": "reminders",
+      "description": "Circadian alarms, meal prompts, and hydration/movement cues",
+      "fields": {
+        "userId": "ObjectId (ref: 'User', required)",
+        "type": "String (enum: ['meal', 'hydration', 'posture', 'sleep', 'screen_break', 'custom'])",
+        "title": "String (required)",
+        "time": "String (required)",
+        "isEnabled": "Boolean (default: true)",
+        "days": "Array<String> (default: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])"
+      }
+    },
+    {
+      "name": "reports",
+      "description": "Aggregated weekly and monthly nutritional and lifestyle compliance reports",
+      "fields": {
+        "userId": "ObjectId (ref: 'User', required)",
+        "periodType": "String (enum: ['weekly', 'monthly'])",
+        "startDate": "Date (required)",
+        "endDate": "Date (required)",
+        "averages": {
+          "dailyCalories": "Number",
+          "dailyProtein": "Number",
+          "dailyCarbs": "Number",
+          "dailyFats": "Number",
+          "dailyFiber": "Number"
+        },
+        "complianceScore": "Number (0 - 100)",
+        "missedMealCount": "Number (default: 0)",
+        "recommendations": "Array<String>"
+      }
+    }
+  ]
+}
+

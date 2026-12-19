@@ -1,0 +1,32 @@
+{
+  "folders": [
+    {
+      "name": "frontend",
+      "path": "frontend"
+      "name": "1_frontend",
+      "path": "1_frontend"
+    },
+    {
+      "name": "backend",
+      "path": "backend"
+      "name": "2_backend",
+      "path": "2_backend"
+    },
+    {
+      "name": "database",
+      "path": "database"
+      "name": "3_database",
+      "path": "3_database"
+    },
+    {
+      "name": "README & Project Docs",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/.git": true,
+      "**/.firebase": true
+    }
+  }
+}
