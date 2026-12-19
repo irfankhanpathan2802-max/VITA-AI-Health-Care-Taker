@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: vita-ai-health-care-taker
+    runtime: node
+    rootDir: 2_backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: AWS_REGION
+        value: ap-south-1
+      - key: AWS_BEDROCK_ENABLED
+        value: "true"
+      - key: AWS_BEDROCK_REGION
+        value: us-east-1
+      - key: AWS_BEDROCK_MODEL_ID
+        value: anthropic.claude-3-5-sonnet-20241022-v2:0
+      - key: AWS_CLOUDWATCH_ENABLED
+        value: "true"
+      - key: AWS_CLOUDWATCH_REGION
+        value: ap-south-1
+      - key: AWS_CLOUDWATCH_LOG_GROUP
+        value: /vitacare/backend

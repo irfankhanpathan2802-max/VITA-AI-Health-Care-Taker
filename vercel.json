@@ -1,0 +1,16 @@
+{
+  "installCommand": "npm --prefix 1_frontend install",
+  "buildCommand": "npm --prefix 1_frontend run build",
+  "outputDirectory": "1_frontend/dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://vita-ai-health-care-taker.onrender.com/api/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
