@@ -1,5 +1,6 @@
 import { Meal, NutritionTarget, WaterLog, Lifestyle } from '../models/index.js';
 import { generateDailyReport, generateWeeklyReport, generateMonthlyReport } from '../services/reportService.js';
+import { invokeReportGeneratorLambda } from '../services/lambdaService.js';
 
 export const getDailyReport = async (req, res) => {
   try {
@@ -55,7 +56,12 @@ export const getWeeklyReport = async (req, res) => {
     }
 
     const target = await NutritionTarget.findOne({ userId });
-    const weeklyReport = generateWeeklyReport(daysData, target || {});
+    const lambdaReport = await invokeReportGeneratorLambda({
+      reportType: 'weekly',
+      daysData,
+      target: target || {},
+    });
+    const weeklyReport = lambdaReport || generateWeeklyReport(daysData, target || {});
 
     return res.json({
       success: true,
@@ -88,7 +94,12 @@ export const getMonthlyReport = async (req, res) => {
     }
 
     const target = await NutritionTarget.findOne({ userId });
-    const monthlyReport = generateMonthlyReport(monthlyDays, target || {});
+    const lambdaReport = await invokeReportGeneratorLambda({
+      reportType: 'monthly',
+      daysData: monthlyDays,
+      target: target || {},
+    });
+    const monthlyReport = lambdaReport || generateMonthlyReport(monthlyDays, target || {});
 
     return res.json({
       success: true,

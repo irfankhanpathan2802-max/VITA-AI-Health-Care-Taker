@@ -29,7 +29,7 @@ export const Footer = () => {
                 className="inline-flex items-center gap-1.5 text-sky-800 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 rounded-full border border-sky-200 font-semibold transition-colors"
               >
                 <Cloud className="w-3.5 h-3.5" />
-                AWS: S3 • Cognito • Bedrock • CloudWatch
+                AWS: S3 • Cognito • Bedrock • Lambda • CloudWatch
               </Link>
             </div>
           </div>

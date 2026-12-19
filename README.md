@@ -21,6 +21,7 @@ VitaCare integrates four core AWS services using the official **AWS SDK v3** in 
 | **2** | **Amazon Cognito** | User Pool authentication & JWT verification (`aws-jwt-verify`) | `2_backend/src/services/cognitoService.js` | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/cognito/confirm`, `GET /api/aws/cognito/status` |
 | **3** | **Amazon Bedrock** | AI wellness assistant via unified Converse API (Claude / Nova / Llama) | `2_backend/src/services/bedrockService.js` | `POST /api/ai/coach`, `POST /api/ai/enquiry`, `POST /api/aws/bedrock/test` |
 | **4** | **Amazon CloudWatch** | Request telemetry, structured logs & error tracking | `2_backend/src/services/cloudwatchService.js` | `GET /api/aws/monitoring`, `POST /api/aws/cloudwatch/test-event`, `GET /api/aws/status` |
+| **5** | **AWS Lambda** | Background image processing & report generation | `2_backend/src/services/lambdaService.js`, `2_backend/lambda/*.mjs` | `GET /api/aws/lambda/status`, `POST /api/aws/lambda/test-job` |
 
 ---
 
@@ -38,9 +39,11 @@ VITA-AI-Health-Care-Taker/
 
 ## 🚀 Key Features
 
-### 1. 📸 AI Food Vision & Amazon S3 Meal Storage
-- **Instant Photo Recognition**: Point your camera or upload a photo to identify meal items and estimate macros (Calories, Protein, Carbs, Fats, Fiber).
-- **Cloud Object Storage**: Uploaded meal images are stored in **Amazon S3** with presigned URLs (with automatic local fallback storage when S3 isn't configured), and cleaned up when meals are deleted.
+### 1. 📸 Strict 5-Class AI Food Vision & Amazon S3 Storage
+- **Strict Negative Validation**: Classifies images into `FOOD`, `PACKAGED_FOOD`, `BEVERAGE`, `NON_FOOD`, or `UNCERTAIN`. Water bottles, phones, laptops, shoes, clothes, furniture, people, and cars are strictly rejected with `"Food not detected. Please capture a clear image of your food."` Unannotated or unclear images return `UNCERTAIN` instead of guessing Rice/Dal.
+- **Indian & Homemade Food Support**: Identifies multi-item plates separately (Rice, Dal, Chapati, Roti, Idli, Dosa, Upma, Poha, Pongal, Sambar, Rasam, Curd Rice, Vegetable Curry, Paneer, Eggs, Sprouts, Fruits, Nuts, Ragi Java, Millets, Boondi, Kara Boondi, Mixture, Murukku, Sev, Chivda, Khakhra, Makhana).
+- **Accurate Portion Scaling & Confirmation**: Converts `grams`, `ml`, `pieces`, `cups`, `bowls`, or `servings` against NIN IFCT 2017 / USDA / nutrition-label entries, displays macros + available vitamins & minerals, and always offers **Edit Food Details** and **Confirm and Save**.
+- **Cloud Object Storage**: Uploaded meal images are stored in private **Amazon S3** with presigned URLs (local fallback when awaiting credentials) and cleaned up on meal deletion.
 
 ### 2. 🔐 Amazon Cognito User Authentication
 - **Managed Identity Ready**: Supports AWS Cognito User Pools (`USER_PASSWORD_AUTH`), email OTP confirmation (`/api/auth/cognito/confirm`), and cryptographic JWT verification via `aws-jwt-verify`.
@@ -132,6 +135,11 @@ npm install
 # AWS_CLOUDWATCH_ENABLED=true
 # AWS_CLOUDWATCH_REGION=ap-south-1
 # AWS_CLOUDWATCH_LOG_GROUP=/vitacare/backend
+#
+# 5. AWS Lambda
+# AWS_LAMBDA_REGION=ap-south-1
+# AWS_LAMBDA_IMAGE_PROCESSOR_FN=vitacare-image-processor
+# AWS_LAMBDA_REPORT_GENERATOR_FN=vitacare-report-generator
 
 npm run dev
 ```

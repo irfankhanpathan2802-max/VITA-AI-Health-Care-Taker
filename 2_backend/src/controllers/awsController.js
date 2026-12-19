@@ -8,6 +8,7 @@ import {
 import { getCognitoPublicStatus } from '../services/cognitoService.js';
 import { invokeBedrockAssistant, getBedrockPublicStatus } from '../services/bedrockService.js';
 import { getMonitoringSnapshot, logEvent } from '../services/cloudwatchService.js';
+import { getLambdaStatus, dispatchImageProcessingJob } from '../services/lambdaService.js';
 
 /**
  * GET /api/aws/status
@@ -218,4 +219,43 @@ export const emitCloudWatchTestEvent = (req, res) => {
     message: 'Monitoring event recorded.',
     event,
   });
+};
+
+/**
+ * GET /api/aws/lambda/status
+ */
+export const getLambdaServiceStatus = (req, res) => {
+  return res.json({
+    success: true,
+    lambda: getLambdaStatus(),
+  });
+};
+
+/**
+ * POST /api/aws/lambda/test-job
+ */
+export const triggerLambdaTestJob = async (req, res) => {
+  try {
+    const job = await dispatchImageProcessingJob({
+      s3Key: req.body?.s3Key || 'food-images/test/sample-meal.jpg',
+      s3Bucket: req.body?.s3Bucket || null,
+      userId: req.user?._id?.toString() || 'test-user',
+      mealType: req.body?.mealType || 'lunch',
+      sizeBytes: 24500,
+      mimetype: 'image/jpeg',
+    });
+    return res.status(201).json({
+      success: true,
+      message:
+        job.mode === 'aws-live'
+          ? 'Background job dispatched to AWS Lambda.'
+          : 'Background job validated locally (configure AWS_LAMBDA_IMAGE_PROCESSOR_FN for live Lambda).',
+      job,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to dispatch Lambda job.',
+    });
+  }
 };

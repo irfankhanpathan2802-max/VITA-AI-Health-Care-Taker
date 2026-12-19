@@ -47,6 +47,14 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
   const [isListening, setIsListening] = useState(false);
   const [aiEngineUsed, setAiEngineUsed] = useState('VitaCare Multi-Stage Vision Agent');
   const [imageUploadMeta, setImageUploadMeta] = useState(null);
+  const [detectedCategory, setDetectedCategory] = useState('FOOD');
+  const [totalMicros, setTotalMicros] = useState({});
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const [isRecalculatingIdx, setIsRecalculatingIdx] = useState(null);
+  const [analysisWarnings, setAnalysisWarnings] = useState([]);
+  const [cameraReady, setCameraReady] = useState(false);
+  const isAnalyzingRef = useRef(false);
+  const previewObjectUrlRef = useRef(null);
 
   // Live Camera state
   const videoRef = useRef(null);
@@ -74,6 +82,13 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
     const startCamera = async () => {
       try {
         setCameraError(null);
+        setCameraReady(false);
+
+        if (typeof window !== 'undefined' && !window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+          setCameraError('Live camera requires HTTPS on mobile devices. Please use the File Upload or Device Camera button below.');
+          return;
+        }
+
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -83,13 +98,27 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
           setCameraStream(stream);
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
+            try {
+              await videoRef.current.play();
+            } catch {
+              // Autoplay may trigger on loadedmetadata event
+            }
           }
         } else {
-          setCameraError('Live camera not supported by this browser. Please use the File Upload tab.');
+          setCameraError('Live camera is not supported on this device or browser. Please use the File Upload tab.');
         }
       } catch (err) {
         console.warn('Camera access error:', err);
-        setCameraError('Camera access not granted or unavailable. You can upload photos directly from files.');
+        const name = err?.name || '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          setCameraError('Camera permission was denied. Please allow camera access in your browser settings or upload a photo.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          setCameraError('No camera was found on this device. Please upload a food photo from your files.');
+        } else if (name === 'NotReadableError') {
+          setCameraError('Camera is busy or being used by another app. Close other camera apps or upload a photo.');
+        } else {
+          setCameraError('Camera could not start. You can use the phone camera button or upload a photo directly.');
+        }
       }
     };
 
@@ -107,10 +136,22 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
   }, [isOpen, step, activeTab, facingMode]);
 
   const stopCamera = () => {
+    setCameraReady(false);
     if (cameraStream) {
       cameraStream.getTracks().forEach((track) => track.stop());
       setCameraStream(null);
     }
+  };
+
+  const setSafePreviewUrl = (url, isObjectUrl = false) => {
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+      previewObjectUrlRef.current = null;
+    }
+    if (isObjectUrl && url) {
+      previewObjectUrlRef.current = url;
+    }
+    setPreviewUrl(url);
   };
 
   const handleToggleFacingMode = () => {
@@ -119,31 +160,43 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
   };
 
   const captureLiveSnapshot = () => {
+    if (isAnalyzingRef.current) return;
     if (!videoRef.current || !canvasRef.current) return;
     const video = videoRef.current;
+
+    if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+      setCameraError('Camera is still warming up. Please wait a moment and try capturing again.');
+      return;
+    }
+
     const canvas = canvasRef.current;
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     canvas.toBlob((blob) => {
-      if (blob) {
-        const file = new File([blob], 'live_camera_capture.jpg', { type: 'image/jpeg' });
-        setSelectedFile(file);
-        const url = URL.createObjectURL(blob);
-        setPreviewUrl(url);
-        stopCamera();
-        analyzeImage(file);
+      if (!blob || blob.size < 800) {
+        setStep('error');
+        setErrorMessage('Could not capture a valid image from the camera. Please retry or upload a photo.');
+        return;
       }
+      const file = new File([blob], `live_camera_capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
+      setSelectedFile(file);
+      const url = URL.createObjectURL(blob);
+      setSafePreviewUrl(url, true);
+      stopCamera();
+      analyzeImage(file);
     }, 'image/jpeg', 0.92);
   };
 
   const resetState = () => {
     stopCamera();
+    isAnalyzingRef.current = false;
     setStep('capture');
     setSelectedFile(null);
-    setPreviewUrl(null);
+    setSafePreviewUrl(null, false);
     setDriveUrl('');
     setManualHint('');
     setBarcodeInput('');
@@ -152,6 +205,11 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
     setErrorDetails(null);
     setDetectedItems([]);
     setImageUploadMeta(null);
+    setDetectedCategory('FOOD');
+    setTotalMicros({});
+    setIsEditingDetails(false);
+    setIsRecalculatingIdx(null);
+    setAnalysisWarnings([]);
     setPrimaryIdentification(null);
     setPossibleMatches([]);
     setIsSaving(false);
@@ -165,12 +223,33 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
-      stopCamera();
-      analyzeImage(file);
+    // Reset input value so picking the same image again triggers onChange
+    e.target.value = '';
+    if (!file || isAnalyzingRef.current) return;
+
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    if (file.type && !allowedTypes.includes(file.type.toLowerCase())) {
+      setStep('error');
+      setErrorMessage('Unsupported image format. Please choose a JPG, PNG, or WEBP photo.');
+      return;
     }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setStep('error');
+      setErrorMessage('Image file is too large (max 10 MB). Please upload a smaller image.');
+      return;
+    }
+
+    if (file.size < 800) {
+      setStep('error');
+      setErrorMessage('Selected file is empty or too small. Please choose a clear food photo.');
+      return;
+    }
+
+    setSelectedFile(file);
+    setSafePreviewUrl(URL.createObjectURL(file), true);
+    stopCamera();
+    analyzeImage(file);
   };
 
   const handleDriveSubmit = (e) => {
@@ -229,9 +308,16 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
   };
 
   const analyzeImage = async (file) => {
+    if (isAnalyzingRef.current) return; // Prevent duplicate submissions
+    isAnalyzingRef.current = true;
     setStep('analyzing');
     setErrorMessage('');
     setErrorDetails(null);
+    setAnalysisWarnings([]);
+    setIsEditingDetails(false);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
     try {
       const formData = new FormData();
@@ -257,27 +343,46 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
       const res = await apiRequest('/food/analyze-image', {
         method: 'POST',
         body: formData,
+        signal: controller.signal,
       });
 
       if (res.imageUpload) {
         setImageUploadMeta(res.imageUpload);
       }
+      if (res.engine) {
+        setAiEngineUsed(res.engine);
+      }
 
       if (!res.success || !res.foodDetection || !res.foodDetection.isFood) {
         setStep('error');
-        setErrorMessage(res.message || 'Food not detected. Please capture a clear image of your meal or food item.');
+        const category = res.foodDetection?.category;
+        setErrorMessage(
+          category === 'NON_FOOD'
+            ? 'Food not detected. Please capture a clear image of your food.'
+            : res.message || 'Image is unclear or food could not be confirmed. Please capture a clearer photo.'
+        );
         setErrorDetails(res);
       } else {
         setDetectedItems(res.items || res.detectedItems || []);
+        setDetectedCategory(res.foodDetection?.category || 'FOOD');
         setPrimaryIdentification(res.foodIdentification || null);
         setPossibleMatches(res.foodIdentification?.possibleMatches || []);
         setNutritionSource(res.nutritionSource || 'database');
-        setHealthDisclaimer(res.healthDisclaimer || 'Nutrition values are estimates based on standard clinical databases.');
+        setTotalMicros(res.micros || {});
+        setAnalysisWarnings(res.warnings || []);
+        setHealthDisclaimer(res.healthDisclaimer || 'Nutrition values are estimates based on NIN/USDA databases.');
         setStep('confirm');
       }
     } catch (err) {
       setStep('error');
-      setErrorMessage(err.message || 'Unable to analyze image. Please check camera lighting or enter manually.');
+      if (err?.name === 'AbortError') {
+        setErrorMessage('Image analysis timed out. Please check your internet connection and try again.');
+      } else {
+        setErrorMessage(err.message || 'Unable to analyze image. Please check network connection or enter manually.');
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      isAnalyzingRef.current = false;
     }
   };
 
@@ -315,33 +420,61 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
     }
   };
 
-  // Switch to an alternate match from possibleMatches
-  const handleSelectAlternateMatch = (match) => {
+  // Recompute a single item against the backend NIN/USDA nutrition database (no fake values!)
+  const recalculateItemViaBackend = async (index, nextName, nextQty, nextUnit) => {
+    try {
+      setIsRecalculatingIdx(index);
+      const res = await apiRequest('/food/calculate-nutrition', {
+        method: 'POST',
+        body: JSON.stringify({
+          items: [{ name: nextName, quantity: Number(nextQty) || 1, unit: nextUnit }],
+        }),
+      });
+      if (res.success && res.items?.[0]) {
+        const updated = res.items[0];
+        setDetectedItems((prev) => {
+          const next = prev.map((it, idx) => (idx === index ? updated : it));
+          const microsAcc = {};
+          next.forEach((it) => {
+            Object.entries(it.micros || {}).forEach(([k, v]) => {
+              if (Number.isFinite(Number(v))) {
+                microsAcc[k] = Math.round(((microsAcc[k] || 0) + Number(v)) * 100) / 100;
+              }
+            });
+          });
+          setTotalMicros(microsAcc);
+          return next;
+        });
+      }
+    } catch (err) {
+      console.warn('Recalculation failed:', err.message);
+    } finally {
+      setIsRecalculatingIdx(null);
+    }
+  };
+
+  // Switch to an alternate match using real backend nutrition database lookup
+  const handleSelectAlternateMatch = async (match) => {
     const catalogMatch = FOOD_CATALOG.find(
       (f) => f.name.toLowerCase().includes(match.name.toLowerCase()) || match.name.toLowerCase().includes(f.name.toLowerCase())
     );
 
     if (catalogMatch) {
       handleSelectCatalogFood(catalogMatch);
-    } else {
-      // Create item directly
-      const newItem = {
-        name: match.name,
-        alternateNames: [],
-        portion: { value: 1, unit: 'serving', estimated: true },
-        quantity: 1,
-        unit: 'serving',
-        confidence: match.confidence || 0.85,
-        nutrition: {
-          calories: 220,
-          protein_g: 5,
-          carbohydrates_g: 28,
-          fat_g: 10,
-          fiber_g: 2,
-        },
-        nutritionSource: 'database',
-      };
-      setDetectedItems([newItem]);
+      return;
+    }
+
+    try {
+      const res = await apiRequest('/food/calculate-nutrition', {
+        method: 'POST',
+        body: JSON.stringify({ items: [{ name: match.name, quantity: 1, unit: '' }] }),
+      });
+      if (res.success && res.items?.length > 0) {
+        setDetectedItems(res.items);
+        setTotalMicros(res.micros || {});
+      }
+    } catch (err) {
+      console.warn('Alternate match lookup failed:', err.message);
     }
   };
 
@@ -577,6 +710,8 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
                     autoPlay
                     playsInline
                     muted
+                    onLoadedData={() => setCameraReady(true)}
+                    onCanPlay={() => setCameraReady(true)}
                     className="w-full h-full object-cover"
                   />
                   <canvas ref={canvasRef} className="hidden" />
@@ -625,10 +760,11 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
                   <button
                     type="button"
                     onClick={captureLiveSnapshot}
-                    className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                    disabled={!cameraReady}
+                    className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                   >
                     <Camera className="w-4 h-4" />
-                    Snap Meal Photo & Analyze
+                    {cameraReady ? 'Snap Meal Photo & Analyze' : 'Starting Camera...'}
                   </button>
                 )}
               </div>
@@ -919,7 +1055,7 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
             <div>
               <h4 className="text-lg font-bold text-rose-950">
                 {errorDetails?.foodDetection?.category === 'NON_FOOD'
-                  ? 'Non-Food Object Detected'
+                  ? 'Food not detected.'
                   : 'Food Not Clearly Detected'}
               </h4>
               <p className="text-sm text-gray-600 mt-1 max-w-sm mx-auto">
@@ -931,7 +1067,7 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
               <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 max-w-sm mx-auto text-left flex items-start gap-2">
                 <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  <b>Negative Validation Protected:</b> VitaCare guarantees that non-food objects (water bottles, laptops, utensils) will never be hallucinated as food or meals.
+                  <b>Strict Food Validation Active:</b> Non-food items (water bottles, laptops, phones, people, household objects) are rejected instead of being guessed as rice or dal.
                 </span>
               </div>
             )}
@@ -968,11 +1104,16 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
 
             <div className="flex gap-2">
               <button
-                onClick={() => setStep('capture')}
+                type="button"
+                onClick={() => { setActiveTab('camera'); setStep('capture'); }}
                 className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 text-xs font-bold hover:bg-gray-50"
               >
                 Retake Photo
               </button>
+              <label className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center cursor-pointer">
+                Upload Another Image
+                <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+              </label>
             </div>
           </div>
         )}
@@ -1016,6 +1157,31 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
               </div>
             )}
 
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+                Class: {detectedCategory}
+              </span>
+              {imageUploadMeta && (
+                <span className={`px-2.5 py-1 rounded-full border font-bold ${imageUploadMeta.storage === 's3' ? 'bg-orange-50 text-orange-800 border-orange-200' : 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                  Stored: {imageUploadMeta.storage === 's3' ? 'Amazon S3 (private presigned)' : 'Local fallback'}
+                </span>
+              )}
+              <span className="px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200 font-semibold font-mono truncate max-w-[180px]" title={aiEngineUsed}>
+                {aiEngineUsed}
+              </span>
+            </div>
+
+            {analysisWarnings.length > 0 && (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-0.5">
+                {analysisWarnings.map((w, i) => (
+                  <div key={i} className="flex items-start gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{w}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div>
               <div className="flex justify-between items-center mb-2">
                 <span className="text-xs font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1">
@@ -1023,9 +1189,9 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
                   Identified Food Items & Portions:
                 </span>
                 <span className="text-[10px] text-emerald-800 bg-emerald-100/70 px-2 py-0.5 rounded-md font-bold">
-                  {nutritionSource === 'packaged_database'
-                    ? 'Packaged Facts'
-                    : 'NIN / USDA Verified'}
+                  {nutritionSource === 'nutrition_label' || nutritionSource === 'packaged_database'
+                    ? 'Nutrition Label / Packaged DB'
+                    : 'NIN IFCT / USDA (Estimated)'}
                 </span>
               </div>
 
@@ -1102,25 +1268,95 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
                         </div>
                       </div>
 
-                      {/* Nutrient breakdown pills */}
-                      <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] pt-1.5 border-t border-gray-200/60">
-                        <div className="bg-white px-1.5 py-1 rounded-lg border border-gray-100">
-                          <span className="text-gray-400 block text-[8px] uppercase">Calories</span>
-                          <span className="font-bold text-gray-800">{cal}</span>
+                      {/* Nutrient breakdown pills (Calories, Protein, Carbs, Fats, Fiber) */}
+                      <div className="grid grid-cols-5 gap-1 text-center text-[10px] pt-1.5 border-t border-gray-200/60">
+                        <div className="bg-white px-1 py-1 rounded-lg border border-gray-100">
+                          <span className="text-gray-400 block text-[8px] uppercase">Cal</span>
+                          <span className="font-bold text-gray-800">{cal ?? 'N/A'}</span>
                         </div>
-                        <div className="bg-white px-1.5 py-1 rounded-lg border border-gray-100">
-                          <span className="text-gray-400 block text-[8px] uppercase">Carbs</span>
-                          <span className="font-bold text-emerald-700">{carbs}g</span>
-                        </div>
-                        <div className="bg-white px-1.5 py-1 rounded-lg border border-gray-100">
+                        <div className="bg-white px-1 py-1 rounded-lg border border-gray-100">
                           <span className="text-gray-400 block text-[8px] uppercase">Protein</span>
-                          <span className="font-bold text-blue-700">{prot}g</span>
+                          <span className="font-bold text-blue-700">{prot ?? 'N/A'}{prot !== null ? 'g' : ''}</span>
                         </div>
-                        <div className="bg-white px-1.5 py-1 rounded-lg border border-gray-100">
+                        <div className="bg-white px-1 py-1 rounded-lg border border-gray-100">
+                          <span className="text-gray-400 block text-[8px] uppercase">Carbs</span>
+                          <span className="font-bold text-emerald-700">{carbs ?? 'N/A'}{carbs !== null ? 'g' : ''}</span>
+                        </div>
+                        <div className="bg-white px-1 py-1 rounded-lg border border-gray-100">
                           <span className="text-gray-400 block text-[8px] uppercase">Fats</span>
-                          <span className="font-bold text-amber-700">{fats}g</span>
+                          <span className="font-bold text-amber-700">{fats ?? 'N/A'}{fats !== null ? 'g' : ''}</span>
+                        </div>
+                        <div className="bg-white px-1 py-1 rounded-lg border border-gray-100">
+                          <span className="text-gray-400 block text-[8px] uppercase">Fiber</span>
+                          <span className="font-bold text-purple-700">{nut.fiber_g ?? 'N/A'}{nut.fiber_g !== null && nut.fiber_g !== undefined ? 'g' : ''}</span>
                         </div>
                       </div>
+
+                      {/* Source attribution & inline Edit Food Details panel */}
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-gray-500">
+                        <span>Source: <b className="text-gray-700">{item.nutritionSourceLabel || 'NIN IFCT / USDA (estimated)'}</b></span>
+                        {item.isReliable === false && (
+                          <span className="text-amber-700 font-bold">Verify name/values</span>
+                        )}
+                      </div>
+
+                      {isEditingDetails && (
+                        <div className="pt-2 border-t border-dashed border-gray-300 grid grid-cols-12 gap-1.5 items-end">
+                          <div className="col-span-5">
+                            <label className="text-[9px] font-bold text-gray-500 uppercase block mb-0.5">Food Name</label>
+                            <input
+                              type="text"
+                              value={item.name}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setDetectedItems((prev) => prev.map((it, i) => (i === idx ? { ...it, name: val } : it)));
+                              }}
+                              className="w-full px-2 py-1 rounded-lg border border-gray-200 bg-white text-[11px] font-semibold"
+                            />
+                          </div>
+                          <div className="col-span-2">
+                            <label className="text-[9px] font-bold text-gray-500 uppercase block mb-0.5">Qty</label>
+                            <input
+                              type="number"
+                              min="0.1"
+                              step="any"
+                              value={portionVal}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setDetectedItems((prev) => prev.map((it, i) => (i === idx ? { ...it, quantity: val, portion: { ...it.portion, value: val } } : it)));
+                              }}
+                              className="w-full px-1.5 py-1 rounded-lg border border-gray-200 bg-white text-[11px] font-semibold"
+                            />
+                          </div>
+                          <div className="col-span-3">
+                            <label className="text-[9px] font-bold text-gray-500 uppercase block mb-0.5">Unit</label>
+                            <select
+                              value={portionUnit}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setDetectedItems((prev) => prev.map((it, i) => (i === idx ? { ...it, unit: val, portion: { ...it.portion, unit: val } } : it)));
+                              }}
+                              className="w-full px-1.5 py-1 rounded-lg border border-gray-200 bg-white text-[11px] font-semibold"
+                            >
+                              <option value="serving">serving</option>
+                              <option value="grams">grams</option>
+                              <option value="piece">piece</option>
+                              <option value="cup">cup</option>
+                              <option value="bowl">bowl</option>
+                              <option value="ml">ml</option>
+                              <option value={portionUnit}>{portionUnit}</option>
+                            </select>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isRecalculatingIdx === idx}
+                            onClick={() => recalculateItemViaBackend(idx, item.name, portionVal, portionUnit)}
+                            className="col-span-2 py-1 px-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold"
+                          >
+                            {isRecalculatingIdx === idx ? '...' : 'Apply'}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -1182,6 +1418,45 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
                   <span className="font-bold text-gray-900">{totalNutrition.fiberGrams}g</span>
                 </div>
               </div>
+              {Object.keys(totalMicros || {}).length > 0 && (
+                <div className="mt-2.5 pt-2.5 border-t border-emerald-200/70">
+                  <span className="text-[10px] font-bold text-emerald-900 uppercase tracking-wider block mb-1.5">
+                    Available Vitamins & Minerals (Estimated)
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 text-[10px]">
+                    {totalMicros.calcium_mg != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-white text-gray-800 font-semibold border border-emerald-100">
+                        Calcium: {totalMicros.calcium_mg} mg
+                      </span>
+                    )}
+                    {totalMicros.iron_mg != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-white text-gray-800 font-semibold border border-emerald-100">
+                        Iron: {totalMicros.iron_mg} mg
+                      </span>
+                    )}
+                    {totalMicros.potassium_mg != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-white text-gray-800 font-semibold border border-emerald-100">
+                        Potassium: {totalMicros.potassium_mg} mg
+                      </span>
+                    )}
+                    {totalMicros.vitamin_c_mg != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-white text-gray-800 font-semibold border border-emerald-100">
+                        Vit C: {totalMicros.vitamin_c_mg} mg
+                      </span>
+                    )}
+                    {totalMicros.vitamin_a_mcg != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-white text-gray-800 font-semibold border border-emerald-100">
+                        Vit A: {totalMicros.vitamin_a_mcg} mcg
+                      </span>
+                    )}
+                    {totalMicros.vitamin_b12_mcg != null && (
+                      <span className="px-2 py-0.5 rounded-full bg-white text-gray-800 font-semibold border border-emerald-100">
+                        Vit B12: {totalMicros.vitamin_b12_mcg} mcg
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Health Disclaimer */}
@@ -1192,10 +1467,10 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
             <div className="flex gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => setStep('capture')}
-                className="flex-1 py-3 rounded-2xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 transition-colors"
+                onClick={() => setIsEditingDetails((prev) => !prev)}
+                className="flex-1 py-3 rounded-2xl border border-gray-300 bg-white text-xs font-bold text-gray-800 hover:bg-gray-50 transition-colors"
               >
-                Scan Another Photo
+                {isEditingDetails ? 'Done Editing' : 'Edit Food Details'}
               </button>
               <button
                 type="button"
@@ -1204,7 +1479,7 @@ export const CameraFoodModal = ({ isOpen, onClose, mealType = 'lunch', onMealSav
                 className="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center justify-center gap-1.5 transition-all"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                {isSaving ? 'Saving Meal...' : 'Confirm & Save Meal'}
+                {isSaving ? 'Saving Meal...' : 'Confirm and Save'}
               </button>
             </div>
           </div>

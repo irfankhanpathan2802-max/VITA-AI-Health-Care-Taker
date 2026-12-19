@@ -109,6 +109,23 @@ export const AWS_SERVICE_CONFIG = {
       );
     },
   },
+  lambda: {
+    get region() {
+      return process.env.AWS_LAMBDA_REGION || AWS_REGION;
+    },
+    get imageProcessorFunction() {
+      return process.env.AWS_LAMBDA_IMAGE_PROCESSOR_FN || '';
+    },
+    get reportGeneratorFunction() {
+      return process.env.AWS_LAMBDA_REPORT_GENERATOR_FN || '';
+    },
+    get enabled() {
+      return Boolean(
+        isAwsCredentialsConfigured() &&
+        (process.env.AWS_LAMBDA_IMAGE_PROCESSOR_FN || process.env.AWS_LAMBDA_REPORT_GENERATOR_FN)
+      );
+    },
+  },
 };
 
 export const getAwsConfigSummary = () => ({
@@ -148,6 +165,15 @@ export const getAwsConfigSummary = () => ({
       mode: AWS_SERVICE_CONFIG.cloudwatch.enabled ? 'aws-live' : 'local-fallback',
       region: AWS_SERVICE_CONFIG.cloudwatch.region,
       logGroupName: AWS_SERVICE_CONFIG.cloudwatch.logGroupName,
+    },
+    lambda: {
+      name: 'AWS Lambda',
+      purpose: 'Background image processing and report generation',
+      configured: AWS_SERVICE_CONFIG.lambda.enabled,
+      mode: AWS_SERVICE_CONFIG.lambda.enabled ? 'aws-live' : 'local-fallback',
+      region: AWS_SERVICE_CONFIG.lambda.region,
+      imageProcessorFunction: AWS_SERVICE_CONFIG.lambda.imageProcessorFunction || null,
+      reportGeneratorFunction: AWS_SERVICE_CONFIG.lambda.reportGeneratorFunction || null,
     },
   },
 });

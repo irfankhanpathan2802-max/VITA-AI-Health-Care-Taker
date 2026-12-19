@@ -2,6 +2,7 @@ import { runFoodAnalysisPipeline } from '../services/foodVisionService.js';
 import { lookupProductByBarcode } from '../services/barcodeService.js';
 import { calculateFoodNutrition, calculateMealTotals } from '../services/nutritionService.js';
 import { uploadFoodImage } from '../services/s3Service.js';
+import { dispatchImageProcessingJob } from '../services/lambdaService.js';
 import { logEvent, logError } from '../services/cloudwatchService.js';
 
 /**
@@ -39,8 +40,23 @@ export const analyzeFoodImageController = async (req, res) => {
       uploadPromise,
     ]);
 
+    // Trigger background AWS Lambda image-processing job (async, non-blocking)
+    let lambdaJob = null;
+    if (imageUpload) {
+      lambdaJob = await dispatchImageProcessingJob({
+        s3Key: imageUpload.key,
+        s3Bucket: imageUpload.bucket,
+        userId: req.user?._id?.toString() || 'anonymous',
+        mealType,
+        sizeBytes: imageUpload.sizeBytes,
+        mimetype: imageUpload.contentType,
+      }).catch(() => null);
+    }
+
     logEvent('INFO', 'food-vision', 'Food image analyzed', {
       isFood: Boolean(result.foodDetection?.isFood),
+      category: result.foodDetection?.category || 'UNCERTAIN',
+      engine: result.engine || 'unknown',
       storage: imageUpload?.storage || 'none',
       userId: req.user?._id?.toString() || null,
     });
@@ -50,6 +66,7 @@ export const analyzeFoodImageController = async (req, res) => {
         success: false,
         ...result,
         ...(imageUpload ? { imageUpload } : {}),
+        ...(lambdaJob ? { lambdaJob } : {}),
       });
     }
 
@@ -57,6 +74,7 @@ export const analyzeFoodImageController = async (req, res) => {
       success: true,
       ...result,
       ...(imageUpload ? { imageUpload } : {}),
+      ...(lambdaJob ? { lambdaJob } : {}),
     });
   } catch (error) {
     logError('food-vision', 'analyzeFoodImageController error', error);
@@ -107,8 +125,8 @@ export const calculateNutritionController = async (req, res) => {
     const processedItems = items.map((item) => {
       const nutritionResult = calculateFoodNutrition({
         foodName: item.name,
-        quantity: item.portion?.value || item.quantity || 1,
-        unit: item.portion?.unit || item.unit || 'serving',
+        quantity: item.portion?.value ?? item.quantity ?? 1,
+        unit: item.portion?.unit || item.unit || '',
       });
 
       return {
@@ -118,19 +136,29 @@ export const calculateNutritionController = async (req, res) => {
           value: nutritionResult.quantity,
           unit: nutritionResult.unit,
           estimated: item.portion?.estimated ?? true,
+          estimatedGrams: nutritionResult.estimatedGrams || null,
         },
+        standardUnit: nutritionResult.standardUnit || null,
+        standardGrams: nutritionResult.standardGrams || null,
+        portionUncertain: false,
         nutrition: nutritionResult.nutrition,
+        micros: nutritionResult.micros || {},
         nutritionSource: nutritionResult.nutritionSource,
-        confidence: item.confidence || 0.92,
+        nutritionSourceLabel: nutritionResult.nutritionSourceLabel,
+        isReliable: nutritionResult.isReliable,
+        isEstimated: nutritionResult.isEstimated,
+        confidence: nutritionResult.isReliable ? (item.confidence || 0.92) : 0.5,
       };
     });
 
-    const mealNutrition = calculateMealTotals(processedItems);
+    const mealTotals = calculateMealTotals(processedItems);
+    const { micros: totalMicros, ...mealNutrition } = mealTotals;
 
     return res.status(200).json({
       success: true,
       items: processedItems,
       nutrition: mealNutrition,
+      micros: totalMicros,
     });
   } catch (error) {
     console.error('calculateNutritionController error:', error);

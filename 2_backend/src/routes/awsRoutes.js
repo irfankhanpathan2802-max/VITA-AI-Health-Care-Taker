@@ -10,6 +10,8 @@ import {
   testBedrockAssistant,
   getCloudWatchMonitoring,
   emitCloudWatchTestEvent,
+  getLambdaServiceStatus,
+  triggerLambdaTestJob,
 } from '../controllers/awsController.js';
 import { authMiddleware } from '../middleware/authMiddleware.js';
 
@@ -40,5 +42,9 @@ router.post('/bedrock/test', testBedrockAssistant);
 // 4. Amazon CloudWatch – Monitoring and error tracking
 router.get('/monitoring', getCloudWatchMonitoring);
 router.post('/cloudwatch/test-event', emitCloudWatchTestEvent);
+
+// 5. AWS Lambda – Background image processing & report generation
+router.get('/lambda/status', getLambdaServiceStatus);
+router.post('/lambda/test-job', triggerLambdaTestJob);
 
 export default router;

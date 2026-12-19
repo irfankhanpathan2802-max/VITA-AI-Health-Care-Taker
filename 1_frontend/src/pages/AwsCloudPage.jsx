@@ -193,8 +193,8 @@ export const AwsCloudPage = () => {
         </div>
       )}
 
-      {/* 4 AWS Service Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* 5 AWS Service Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {/* 1. Amazon S3 */}
         <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-xs space-y-3">
           <div className="flex items-start justify-between gap-2">
@@ -266,6 +266,24 @@ export const AwsCloudPage = () => {
           <div className="text-[11px] text-gray-600 bg-gray-50 rounded-xl p-2.5 space-y-1 font-mono">
             <div>Region: {services.cloudwatch?.region || 'ap-south-1'}</div>
             <div className="truncate">Group: {services.cloudwatch?.logGroupName || '/vitacare/backend'}</div>
+          </div>
+        </div>
+
+        {/* 5. AWS Lambda */}
+        <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-xs space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
+              <Server className="w-5 h-5" />
+            </div>
+            <ModeBadge mode={services.lambda?.mode} />
+          </div>
+          <div>
+            <h3 className="text-sm font-extrabold text-gray-900">5. AWS Lambda</h3>
+            <p className="text-xs text-gray-500">Background image & report jobs</p>
+          </div>
+          <div className="text-[11px] text-gray-600 bg-gray-50 rounded-xl p-2.5 space-y-1 font-mono">
+            <div>Region: {services.lambda?.region || 'ap-south-1'}</div>
+            <div className="truncate">Fn: {services.lambda?.imageProcessorFunction || 'handlers ready'}</div>
           </div>
         </div>
       </div>

@@ -1,13 +1,16 @@
-// Stage 5: Nutrition Database Lookup Service
-// Decoupled from vision recognition. Sources data from NIN (National Institute of Nutrition, India) & USDA.
+// Stage 5: Nutrition Database Lookup & Portion-Scaling Service
+// Decoupled from vision recognition. Reference sources: NIN IFCT 2017 (India) & USDA FoodData Central.
+// Values are per standard unit (standardGrams) and scaled accurately for grams, ml, pieces, cups, bowls, or servings.
 
 export const NUTRITION_DATABASE = [
-  // 1. Traditional Snacks & Savories
+  // 1. Traditional Indian Snacks & Savories
   {
     name: 'Boondi',
-    alternateNames: ['Bonde', 'Kara Boondi', 'Crispy Boondi', 'Khara Boondi', 'Boondi Mixture'],
+    alternateNames: ['Kara Boondi', 'Khara Boondi', 'Crispy Boondi', 'Bonde', 'Spicy Boondi', 'Salted Boondi'],
     category: 'snack',
     standardUnit: 'bowl (50g)',
+    standardGrams: 50,
+    source: 'NIN IFCT 2017 (India) / Traditional Recipe Estimate',
     calories: 240,
     protein_g: 5.5,
     carbohydrates_g: 28.0,
@@ -15,6 +18,24 @@ export const NUTRITION_DATABASE = [
     fiber_g: 2.5,
     sugar_g: 0.5,
     sodium_mg: 240,
+    micros: { calcium_mg: 28, iron_mg: 1.4, potassium_mg: 175, vitamin_c_mg: 0.8 },
+    isVeg: true,
+  },
+  {
+    name: 'Mixture',
+    alternateNames: ['South Indian Mixture', 'Madras Mixture', 'Namkeen Mixture', 'Bombay Mixture', 'Homemade Mixture', 'Chanachur', 'Khatta Meetha'],
+    category: 'snack',
+    standardUnit: 'serving (50g)',
+    standardGrams: 50,
+    source: 'NIN IFCT 2017 (India) / Packaged Snack Average',
+    calories: 265,
+    protein_g: 6.0,
+    carbohydrates_g: 25.0,
+    fat_g: 15.5,
+    fiber_g: 2.8,
+    sugar_g: 1.0,
+    sodium_mg: 310,
+    micros: { calcium_mg: 32, iron_mg: 1.6, potassium_mg: 210, vitamin_c_mg: 0.5 },
     isVeg: true,
   },
   {
@@ -22,6 +43,8 @@ export const NUTRITION_DATABASE = [
     alternateNames: ['Bonde Raita', 'Dahi Boondi'],
     category: 'dairy',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 160,
     protein_g: 6.2,
     carbohydrates_g: 14.0,
@@ -29,6 +52,7 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.2,
     sugar_g: 3.5,
     sodium_mg: 180,
+    micros: { calcium_mg: 170, iron_mg: 0.6, potassium_mg: 240, vitamin_c_mg: 1.5, vitamin_b12_mcg: 0.4 },
     isVeg: true,
   },
   {
@@ -36,6 +60,8 @@ export const NUTRITION_DATABASE = [
     alternateNames: ['Meethi Boondi'],
     category: 'sweet',
     standardUnit: 'serving (50g)',
+    standardGrams: 50,
+    source: 'NIN IFCT 2017 (India) / Recipe Estimate',
     calories: 210,
     protein_g: 3.5,
     carbohydrates_g: 36.0,
@@ -43,13 +69,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.0,
     sugar_g: 28.0,
     sodium_mg: 40,
+    micros: { calcium_mg: 18, iron_mg: 0.9, potassium_mg: 110, vitamin_c_mg: 0.2 },
     isVeg: true,
   },
   {
     name: 'Boondi Laddu',
-    alternateNames: ['Motichoor Laddu', 'Boondi Ladoo'],
+    alternateNames: ['Motichoor Laddu', 'Boondi Ladoo', 'Laddu', 'Ladoo'],
     category: 'sweet',
     standardUnit: 'piece (40g)',
+    standardGrams: 40,
+    source: 'NIN IFCT 2017 (India) / Recipe Estimate',
     calories: 185,
     protein_g: 3.0,
     carbohydrates_g: 26.0,
@@ -57,6 +86,58 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.0,
     sugar_g: 22.0,
     sodium_mg: 30,
+    micros: { calcium_mg: 16, iron_mg: 0.7, potassium_mg: 90, vitamin_a_mcg: 35 },
+    isVeg: true,
+  },
+  {
+    name: 'Sev',
+    alternateNames: ['Bhujia', 'Aloo Bhujia', 'Omapodi', 'Besan Sev'],
+    category: 'snack',
+    standardUnit: 'serving (40g)',
+    standardGrams: 40,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 215,
+    protein_g: 5.0,
+    carbohydrates_g: 20.0,
+    fat_g: 12.5,
+    fiber_g: 2.2,
+    sugar_g: 0.5,
+    sodium_mg: 250,
+    micros: { calcium_mg: 24, iron_mg: 1.3, potassium_mg: 160 },
+    isVeg: true,
+  },
+  {
+    name: 'Chivda',
+    alternateNames: ['Chiwda', 'Chudwa', 'Poha Mixture', 'Roasted Chivda'],
+    category: 'snack',
+    standardUnit: 'serving (40g)',
+    standardGrams: 40,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 185,
+    protein_g: 3.8,
+    carbohydrates_g: 26.0,
+    fat_g: 7.5,
+    fiber_g: 2.0,
+    sugar_g: 1.2,
+    sodium_mg: 195,
+    micros: { calcium_mg: 20, iron_mg: 2.1, potassium_mg: 140 },
+    isVeg: true,
+  },
+  {
+    name: 'Khakhra',
+    alternateNames: ['Methi Khakhra', 'Masala Khakhra'],
+    category: 'snack',
+    standardUnit: 'piece (25g)',
+    standardGrams: 25,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 98,
+    protein_g: 2.8,
+    carbohydrates_g: 15.5,
+    fat_g: 2.8,
+    fiber_g: 2.2,
+    sugar_g: 0.4,
+    sodium_mg: 125,
+    micros: { calcium_mg: 18, iron_mg: 1.1, potassium_mg: 90 },
     isVeg: true,
   },
   {
@@ -64,6 +145,8 @@ export const NUTRITION_DATABASE = [
     alternateNames: ['Potato Samosa', 'Aloo Samosa'],
     category: 'snack',
     standardUnit: 'piece (80g)',
+    standardGrams: 80,
+    source: 'NIN IFCT 2017 (India)',
     calories: 220,
     protein_g: 4.5,
     carbohydrates_g: 26.0,
@@ -71,13 +154,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.0,
     sugar_g: 1.5,
     sodium_mg: 280,
+    micros: { calcium_mg: 22, iron_mg: 1.2, potassium_mg: 260, vitamin_c_mg: 4.0 },
     isVeg: true,
   },
   {
     name: 'Pakoda',
-    alternateNames: ['Pakora', 'Bhajiya', 'Onion Pakoda'],
+    alternateNames: ['Pakora', 'Bhajiya', 'Onion Pakoda', 'Bajji', 'Bonda', 'Punugulu'],
     category: 'snack',
     standardUnit: 'serving (100g)',
+    standardGrams: 100,
+    source: 'NIN IFCT 2017 (India)',
     calories: 280,
     protein_g: 6.0,
     carbohydrates_g: 28.0,
@@ -85,13 +171,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.5,
     sugar_g: 2.0,
     sodium_mg: 320,
+    micros: { calcium_mg: 35, iron_mg: 1.8, potassium_mg: 290, vitamin_c_mg: 5.0 },
     isVeg: true,
   },
   {
     name: 'Murukku',
-    alternateNames: ['Chakli', 'Chakkuli'],
+    alternateNames: ['Chakli', 'Chakkuli', 'Janthikalu', 'Chekkalu', 'Nippattu'],
     category: 'snack',
     standardUnit: 'piece (30g)',
+    standardGrams: 30,
+    source: 'NIN IFCT 2017 (India)',
     calories: 150,
     protein_g: 2.5,
     carbohydrates_g: 18.0,
@@ -99,13 +188,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.5,
     sugar_g: 0.2,
     sodium_mg: 160,
+    micros: { calcium_mg: 15, iron_mg: 0.8, potassium_mg: 85 },
     isVeg: true,
   },
   {
     name: 'Roasted Makhana',
-    alternateNames: ['Fox Nuts', 'Phool Makhana'],
+    alternateNames: ['Fox Nuts', 'Phool Makhana', 'Makhana'],
     category: 'snack',
     standardUnit: 'bowl (30g)',
+    standardGrams: 30,
+    source: 'NIN IFCT 2017 (India)',
     calories: 105,
     protein_g: 3.2,
     carbohydrates_g: 20.0,
@@ -113,15 +205,35 @@ export const NUTRITION_DATABASE = [
     fiber_g: 2.5,
     sugar_g: 0.2,
     sodium_mg: 70,
+    micros: { calcium_mg: 20, iron_mg: 0.4, potassium_mg: 150 },
+    isVeg: true,
+  },
+  {
+    name: 'Banana Chips',
+    alternateNames: ['Kerala Banana Chips', 'Nendran Chips'],
+    category: 'snack',
+    standardUnit: 'serving (30g)',
+    standardGrams: 30,
+    source: 'USDA FoodData Central',
+    calories: 156,
+    protein_g: 0.7,
+    carbohydrates_g: 17.5,
+    fat_g: 10.0,
+    fiber_g: 2.3,
+    sugar_g: 10.0,
+    sodium_mg: 65,
+    micros: { calcium_mg: 5, iron_mg: 0.4, potassium_mg: 160, vitamin_c_mg: 1.9 },
     isVeg: true,
   },
 
-  // 2. Breakfast Specialties
+  // 2. Breakfast Specialties & Millets
   {
     name: 'Dosa',
-    alternateNames: ['Crispy Plain Dosa', 'Plain Dosa', 'Dosha', 'Sada Dosa'],
+    alternateNames: ['Crispy Plain Dosa', 'Plain Dosa', 'Dosha', 'Sada Dosa', 'Set Dosa'],
     category: 'breakfast',
-    standardUnit: '1 dosa',
+    standardUnit: 'piece (100g)',
+    standardGrams: 100,
+    source: 'NIN IFCT 2017 (India)',
     calories: 170,
     protein_g: 4.0,
     carbohydrates_g: 28.0,
@@ -129,13 +241,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.5,
     sugar_g: 0.5,
     sodium_mg: 190,
+    micros: { calcium_mg: 22, iron_mg: 1.1, potassium_mg: 120 },
     isVeg: true,
   },
   {
     name: 'Masala Dosa',
     alternateNames: ['Masala Dosa with Sambar & Chutney'],
     category: 'breakfast',
-    standardUnit: '1 dosa',
+    standardUnit: 'piece (180g)',
+    standardGrams: 180,
+    source: 'NIN IFCT 2017 (India)',
     calories: 285,
     protein_g: 6.5,
     carbohydrates_g: 44.0,
@@ -143,13 +258,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.8,
     sugar_g: 1.5,
     sodium_mg: 340,
+    micros: { calcium_mg: 35, iron_mg: 1.7, potassium_mg: 390, vitamin_c_mg: 7.5 },
     isVeg: true,
   },
   {
     name: 'Ragi Dosa',
     alternateNames: ['Finger Millet Dosa', 'Nachni Dosa'],
     category: 'breakfast',
-    standardUnit: '1 dosa',
+    standardUnit: 'piece (90g)',
+    standardGrams: 90,
+    source: 'NIN IFCT 2017 (India)',
     calories: 155,
     protein_g: 4.5,
     carbohydrates_g: 26.0,
@@ -157,13 +275,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.5,
     sugar_g: 0.4,
     sodium_mg: 180,
+    micros: { calcium_mg: 130, iron_mg: 1.8, potassium_mg: 195 },
     isVeg: true,
   },
   {
     name: 'Idli',
-    alternateNames: ['Idli with Sambar', 'Steamed Idli', 'Idly'],
+    alternateNames: ['Idli with Sambar', 'Steamed Idli', 'Idly', 'Rava Idli'],
     category: 'breakfast',
-    standardUnit: '1 idli (50g)',
+    standardUnit: 'piece (50g)',
+    standardGrams: 50,
+    source: 'NIN IFCT 2017 (India)',
     calories: 65,
     protein_g: 2.2,
     carbohydrates_g: 14.0,
@@ -171,13 +292,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.2,
     sugar_g: 0.1,
     sodium_mg: 80,
+    micros: { calcium_mg: 14, iron_mg: 0.5, potassium_mg: 65 },
     isVeg: true,
   },
   {
     name: 'Medu Vada',
-    alternateNames: ['Vada', 'Urad Dal Vada'],
+    alternateNames: ['Vada', 'Urad Dal Vada', 'Garelu'],
     category: 'breakfast',
     standardUnit: 'piece (60g)',
+    standardGrams: 60,
+    source: 'NIN IFCT 2017 (India)',
     calories: 175,
     protein_g: 5.5,
     carbohydrates_g: 18.0,
@@ -185,13 +309,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.5,
     sugar_g: 0.5,
     sodium_mg: 210,
+    micros: { calcium_mg: 38, iron_mg: 1.4, potassium_mg: 220 },
     isVeg: true,
   },
   {
     name: 'Upma',
-    alternateNames: ['Rava Upma', 'Uppittu', 'Vegetable Upma'],
+    alternateNames: ['Rava Upma', 'Uppittu', 'Vegetable Upma', 'Sooji Upma'],
     category: 'breakfast',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 205,
     protein_g: 5.2,
     carbohydrates_g: 36.0,
@@ -199,13 +326,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.0,
     sugar_g: 1.0,
     sodium_mg: 260,
+    micros: { calcium_mg: 24, iron_mg: 1.2, potassium_mg: 165, vitamin_c_mg: 3.0 },
     isVeg: true,
   },
   {
     name: 'Poha',
-    alternateNames: ['Pohe', 'Flattened Rice', 'Atukulu', 'Aval'],
+    alternateNames: ['Pohe', 'Flattened Rice', 'Atukulu', 'Aval', 'Kanda Poha'],
     category: 'breakfast',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 215,
     protein_g: 5.0,
     carbohydrates_g: 38.0,
@@ -213,13 +343,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.2,
     sugar_g: 1.5,
     sodium_mg: 230,
+    micros: { calcium_mg: 20, iron_mg: 4.5, potassium_mg: 190, vitamin_c_mg: 6.0 },
     isVeg: true,
   },
   {
     name: 'Ragi Java',
-    alternateNames: ['Ragi Malt', 'Finger Millet Porridge', 'Ragi Ambali'],
+    alternateNames: ['Ragi Malt', 'Finger Millet Porridge', 'Ragi Ambali', 'Ragi Kanji'],
     category: 'breakfast',
-    standardUnit: 'glass (250ml)',
+    standardUnit: 'cup (250ml)',
+    standardGrams: 250,
+    source: 'NIN IFCT 2017 (India)',
     calories: 120,
     protein_g: 4.2,
     carbohydrates_g: 25.0,
@@ -227,13 +360,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 4.5,
     sugar_g: 2.0,
     sodium_mg: 60,
+    micros: { calcium_mg: 172, iron_mg: 2.0, potassium_mg: 205 },
     isVeg: true,
   },
   {
     name: 'Ragi Mudde',
     alternateNames: ['Ragi Ball', 'Ragi Sankati'],
     category: 'grain',
-    standardUnit: '1 ball (150g)',
+    standardUnit: 'piece (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 210,
     protein_g: 5.5,
     carbohydrates_g: 42.0,
@@ -241,15 +377,52 @@ export const NUTRITION_DATABASE = [
     fiber_g: 5.8,
     sugar_g: 0.5,
     sodium_mg: 40,
+    micros: { calcium_mg: 205, iron_mg: 2.4, potassium_mg: 245 },
+    isVeg: true,
+  },
+  {
+    name: 'Millets',
+    alternateNames: ['Cooked Millets', 'Foxtail Millet', 'Little Millet', 'Barnyard Millet', 'Kodo Millet', 'Korralu', 'Siridhanya', 'Millet Rice'],
+    category: 'grain',
+    standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 180,
+    protein_g: 5.8,
+    carbohydrates_g: 34.0,
+    fat_g: 2.1,
+    fiber_g: 4.2,
+    sugar_g: 0.3,
+    sodium_mg: 10,
+    micros: { calcium_mg: 28, iron_mg: 1.8, potassium_mg: 145 },
+    isVeg: true,
+  },
+  {
+    name: 'Oats',
+    alternateNames: ['Rolled Oats', 'Oatmeal', 'Masala Oats', 'Cooked Oats'],
+    category: 'breakfast',
+    standardUnit: 'bowl (180g)',
+    standardGrams: 180,
+    source: 'USDA FoodData Central',
+    calories: 158,
+    protein_g: 5.8,
+    carbohydrates_g: 27.0,
+    fat_g: 3.1,
+    fiber_g: 4.0,
+    sugar_g: 0.6,
+    sodium_mg: 115,
+    micros: { calcium_mg: 21, iron_mg: 1.7, potassium_mg: 140 },
     isVeg: true,
   },
 
-  // 3. Rice, Dals & Curries
+  // 3. Rice, Dals, Curries & Dairy
   {
     name: 'Rice',
-    alternateNames: ['Steamed Rice', 'White Rice', 'Cooked Rice', 'Chawal'],
+    alternateNames: ['Steamed Rice', 'White Rice', 'Cooked Rice', 'Chawal', 'Annam'],
     category: 'grain',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 195,
     protein_g: 4.0,
     carbohydrates_g: 43.0,
@@ -257,13 +430,50 @@ export const NUTRITION_DATABASE = [
     fiber_g: 0.6,
     sugar_g: 0.1,
     sodium_mg: 5,
+    micros: { calcium_mg: 15, iron_mg: 0.4, potassium_mg: 52 },
+    isVeg: true,
+  },
+  {
+    name: 'Curd Rice',
+    alternateNames: ['Dahi Chawal', 'Thayir Sadam', 'Daddojanam'],
+    category: 'rice',
+    standardUnit: 'bowl (200g)',
+    standardGrams: 200,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 225,
+    protein_g: 6.2,
+    carbohydrates_g: 34.0,
+    fat_g: 6.8,
+    fiber_g: 1.2,
+    sugar_g: 3.8,
+    sodium_mg: 260,
+    micros: { calcium_mg: 145, iron_mg: 0.6, potassium_mg: 210, vitamin_b12_mcg: 0.4 },
+    isVeg: true,
+  },
+  {
+    name: 'Lemon Rice',
+    alternateNames: ['Chitranna', 'Nimmakaya Pulihora'],
+    category: 'rice',
+    standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 220,
+    protein_g: 4.4,
+    carbohydrates_g: 39.0,
+    fat_g: 5.5,
+    fiber_g: 1.8,
+    sugar_g: 0.8,
+    sodium_mg: 245,
+    micros: { calcium_mg: 22, iron_mg: 0.9, potassium_mg: 135, vitamin_c_mg: 7.2 },
     isVeg: true,
   },
   {
     name: 'Dal',
-    alternateNames: ['Yellow Dal', 'Dal Tadka', 'Moong Dal', 'Toor Dal', 'Daal', 'Lentils'],
+    alternateNames: ['Yellow Dal', 'Dal Tadka', 'Moong Dal', 'Toor Dal', 'Masoor Dal', 'Daal', 'Pappu', 'Lentils'],
     category: 'pulse',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 145,
     protein_g: 9.0,
     carbohydrates_g: 22.0,
@@ -271,13 +481,67 @@ export const NUTRITION_DATABASE = [
     fiber_g: 6.0,
     sugar_g: 1.0,
     sodium_mg: 280,
+    micros: { calcium_mg: 38, iron_mg: 2.2, potassium_mg: 310, vitamin_c_mg: 2.5 },
+    isVeg: true,
+  },
+  {
+    name: 'Rajma',
+    alternateNames: ['Rajma Masala', 'Kidney Beans Curry'],
+    category: 'pulse',
+    standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 185,
+    protein_g: 9.5,
+    carbohydrates_g: 27.0,
+    fat_g: 4.5,
+    fiber_g: 7.2,
+    sugar_g: 2.2,
+    sodium_mg: 310,
+    micros: { calcium_mg: 52, iron_mg: 2.9, potassium_mg: 420, vitamin_c_mg: 4.5 },
+    isVeg: true,
+  },
+  {
+    name: 'Chole',
+    alternateNames: ['Chana Masala', 'Chickpea Curry'],
+    category: 'pulse',
+    standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 205,
+    protein_g: 9.2,
+    carbohydrates_g: 29.0,
+    fat_g: 6.2,
+    fiber_g: 7.5,
+    sugar_g: 3.0,
+    sodium_mg: 330,
+    micros: { calcium_mg: 65, iron_mg: 3.1, potassium_mg: 365, vitamin_c_mg: 5.0 },
+    isVeg: true,
+  },
+  {
+    name: 'Khichdi',
+    alternateNames: ['Moong Dal Khichdi', 'Vegetable Khichdi'],
+    category: 'rice',
+    standardUnit: 'bowl (200g)',
+    standardGrams: 200,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 215,
+    protein_g: 7.8,
+    carbohydrates_g: 36.0,
+    fat_g: 4.2,
+    fiber_g: 4.4,
+    sugar_g: 1.0,
+    sodium_mg: 260,
+    micros: { calcium_mg: 32, iron_mg: 1.8, potassium_mg: 260 },
     isVeg: true,
   },
   {
     name: 'Sambar',
-    alternateNames: ['South Indian Sambar', 'Lentil Stew'],
+    alternateNames: ['South Indian Sambar', 'Sambhar', 'Lentil Stew'],
     category: 'pulse',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 115,
     protein_g: 5.5,
     carbohydrates_g: 18.0,
@@ -285,6 +549,7 @@ export const NUTRITION_DATABASE = [
     fiber_g: 4.5,
     sugar_g: 2.5,
     sodium_mg: 310,
+    micros: { calcium_mg: 44, iron_mg: 1.5, potassium_mg: 280, vitamin_c_mg: 8.5, vitamin_a_mcg: 65 },
     isVeg: true,
   },
   {
@@ -292,6 +557,8 @@ export const NUTRITION_DATABASE = [
     alternateNames: ['Tomato Rasam', 'Pepper Rasam', 'Saaru'],
     category: 'soup',
     standardUnit: 'cup (150ml)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 60,
     protein_g: 2.0,
     carbohydrates_g: 9.0,
@@ -299,13 +566,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.5,
     sugar_g: 2.0,
     sodium_mg: 240,
+    micros: { calcium_mg: 25, iron_mg: 0.9, potassium_mg: 205, vitamin_c_mg: 9.5 },
     isVeg: true,
   },
   {
     name: 'Curd',
-    alternateNames: ['Plain Dahi', 'Yogurt', 'Curds', 'Thayir'],
+    alternateNames: ['Plain Dahi', 'Yogurt', 'Curds', 'Thayir', 'Perugu'],
     category: 'dairy',
     standardUnit: 'cup (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 98,
     protein_g: 5.0,
     carbohydrates_g: 7.0,
@@ -313,13 +583,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 0,
     sugar_g: 6.5,
     sodium_mg: 65,
+    micros: { calcium_mg: 210, iron_mg: 0.2, potassium_mg: 220, vitamin_b12_mcg: 0.6 },
     isVeg: true,
   },
   {
     name: 'Vegetable Curry',
-    alternateNames: ['Mix Veg Curry', 'Subzi', 'Sabji', 'Mixed Vegetables'],
+    alternateNames: ['Mix Veg Curry', 'Mix Veg', 'Subzi', 'Sabji', 'Sabzi', 'Mixed Vegetables', 'Aloo Gobi', 'Bhindi'],
     category: 'vegetable',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 110,
     protein_g: 2.8,
     carbohydrates_g: 14.0,
@@ -327,6 +600,7 @@ export const NUTRITION_DATABASE = [
     fiber_g: 4.2,
     sugar_g: 3.5,
     sodium_mg: 290,
+    micros: { calcium_mg: 48, iron_mg: 1.3, potassium_mg: 320, vitamin_c_mg: 18.0, vitamin_a_mcg: 140 },
     isVeg: true,
   },
   {
@@ -334,6 +608,8 @@ export const NUTRITION_DATABASE = [
     alternateNames: ['Indian Chicken Curry', 'Murgh Kari'],
     category: 'curry',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 245,
     protein_g: 24.0,
     carbohydrates_g: 6.0,
@@ -341,13 +617,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.5,
     sugar_g: 2.0,
     sodium_mg: 380,
+    micros: { calcium_mg: 28, iron_mg: 1.6, potassium_mg: 360, vitamin_b12_mcg: 0.5 },
     isVeg: false,
   },
   {
     name: 'Biryani',
-    alternateNames: ['Chicken Biryani', 'Hyderabadi Biryani', 'Dum Biryani'],
+    alternateNames: ['Chicken Biryani', 'Hyderabadi Biryani', 'Dum Biryani', 'Veg Biryani'],
     category: 'rice',
     standardUnit: 'plate (250g)',
+    standardGrams: 250,
+    source: 'NIN IFCT 2017 (India) / Composite Meal Estimate',
     calories: 480,
     protein_g: 28.0,
     carbohydrates_g: 56.0,
@@ -355,6 +634,7 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.5,
     sugar_g: 2.0,
     sodium_mg: 450,
+    micros: { calcium_mg: 55, iron_mg: 2.3, potassium_mg: 410, vitamin_c_mg: 5.5 },
     isVeg: false,
   },
   {
@@ -362,6 +642,8 @@ export const NUTRITION_DATABASE = [
     alternateNames: ['Tamarind Rice', 'Puliyodarai', 'Chintapandu Pulihora'],
     category: 'rice',
     standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
     calories: 235,
     protein_g: 4.5,
     carbohydrates_g: 44.0,
@@ -369,13 +651,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 2.2,
     sugar_g: 1.5,
     sodium_mg: 260,
+    micros: { calcium_mg: 26, iron_mg: 1.2, potassium_mg: 170 },
     isVeg: true,
   },
   {
     name: 'Pongal',
-    alternateNames: ['Ven Pongal', 'Khara Pongal'],
+    alternateNames: ['Ven Pongal', 'Khara Pongal', 'Ghee Pongal'],
     category: 'rice',
     standardUnit: 'bowl (200g)',
+    standardGrams: 200,
+    source: 'NIN IFCT 2017 (India)',
     calories: 270,
     protein_g: 7.5,
     carbohydrates_g: 44.0,
@@ -383,15 +668,35 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.5,
     sugar_g: 0.5,
     sodium_mg: 280,
+    micros: { calcium_mg: 30, iron_mg: 1.4, potassium_mg: 215, vitamin_a_mcg: 55 },
+    isVeg: true,
+  },
+  {
+    name: 'Coconut Chutney',
+    alternateNames: ['Chutney', 'Groundnut Chutney', 'Peanut Chutney'],
+    category: 'condiment',
+    standardUnit: 'serving (30g)',
+    standardGrams: 30,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 78,
+    protein_g: 1.4,
+    carbohydrates_g: 3.5,
+    fat_g: 6.8,
+    fiber_g: 1.9,
+    sugar_g: 1.2,
+    sodium_mg: 110,
+    micros: { calcium_mg: 12, iron_mg: 0.6, potassium_mg: 95 },
     isVeg: true,
   },
 
   // 4. Breads & Rotis
   {
     name: 'Roti',
-    alternateNames: ['Chapati', 'Phulka', 'Whole Wheat Roti', 'Chapatti'],
+    alternateNames: ['Chapati', 'Phulka', 'Whole Wheat Roti', 'Chapatti', 'Jowar Roti', 'Bajra Roti'],
     category: 'grain',
     standardUnit: 'piece (35g)',
+    standardGrams: 35,
+    source: 'NIN IFCT 2017 (India)',
     calories: 85,
     protein_g: 3.1,
     carbohydrates_g: 16.0,
@@ -399,13 +704,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 2.8,
     sugar_g: 0.3,
     sodium_mg: 60,
+    micros: { calcium_mg: 14, iron_mg: 1.2, potassium_mg: 95 },
     isVeg: true,
   },
   {
     name: 'Paratha',
     alternateNames: ['Aloo Paratha', 'Plain Paratha', 'Parotta'],
     category: 'grain',
-    standardUnit: '1 paratha (100g)',
+    standardUnit: 'piece (100g)',
+    standardGrams: 100,
+    source: 'NIN IFCT 2017 (India)',
     calories: 260,
     protein_g: 5.8,
     carbohydrates_g: 38.0,
@@ -413,6 +721,7 @@ export const NUTRITION_DATABASE = [
     fiber_g: 3.5,
     sugar_g: 1.0,
     sodium_mg: 240,
+    micros: { calcium_mg: 28, iron_mg: 1.9, potassium_mg: 230 },
     isVeg: true,
   },
   {
@@ -420,6 +729,8 @@ export const NUTRITION_DATABASE = [
     alternateNames: ['Poori', 'Fried Bread'],
     category: 'grain',
     standardUnit: 'piece (30g)',
+    standardGrams: 30,
+    source: 'NIN IFCT 2017 (India)',
     calories: 120,
     protein_g: 2.2,
     carbohydrates_g: 16.0,
@@ -427,15 +738,18 @@ export const NUTRITION_DATABASE = [
     fiber_g: 1.2,
     sugar_g: 0.2,
     sodium_mg: 70,
+    micros: { calcium_mg: 10, iron_mg: 0.8, potassium_mg: 62 },
     isVeg: true,
   },
 
-  // 5. Protein, Fruits & Vegetables
+  // 5. Protein, Fruits, Nuts & Beverages
   {
     name: 'Egg',
-    alternateNames: ['Boiled Egg', 'Cooked Egg', 'Anda', 'Whole Egg'],
+    alternateNames: ['Boiled Egg', 'Boiled Eggs', 'Cooked Egg', 'Anda', 'Whole Egg'],
     category: 'protein',
     standardUnit: 'piece (50g)',
+    standardGrams: 50,
+    source: 'USDA FoodData Central',
     calories: 74,
     protein_g: 6.3,
     carbohydrates_g: 0.4,
@@ -443,13 +757,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 0,
     sugar_g: 0.4,
     sodium_mg: 62,
+    micros: { calcium_mg: 25, iron_mg: 0.6, potassium_mg: 63, vitamin_a_mcg: 75, vitamin_b12_mcg: 0.6 },
     isVeg: false,
   },
   {
     name: 'Paneer',
-    alternateNames: ['Cottage Cheese', 'Paneer Tikka', 'Raw Paneer'],
+    alternateNames: ['Cottage Cheese', 'Paneer Tikka', 'Raw Paneer', 'Palak Paneer', 'Paneer Curry'],
     category: 'protein',
     standardUnit: 'serving (100g)',
+    standardGrams: 100,
+    source: 'NIN IFCT 2017 (India)',
     calories: 265,
     protein_g: 18.0,
     carbohydrates_g: 3.5,
@@ -457,41 +774,16 @@ export const NUTRITION_DATABASE = [
     fiber_g: 0,
     sugar_g: 2.5,
     sodium_mg: 18,
-    isVeg: true,
-  },
-  {
-    name: 'Apple',
-    alternateNames: ['Fresh Apple', 'Red Apple'],
-    category: 'fruit',
-    standardUnit: '1 medium (150g)',
-    calories: 95,
-    protein_g: 0.5,
-    carbohydrates_g: 25.0,
-    fat_g: 0.3,
-    fiber_g: 4.4,
-    sugar_g: 19.0,
-    sodium_mg: 2,
-    isVeg: true,
-  },
-  {
-    name: 'Banana',
-    alternateNames: ['Ripe Banana', 'Kela'],
-    category: 'fruit',
-    standardUnit: '1 medium (118g)',
-    calories: 105,
-    protein_g: 1.3,
-    carbohydrates_g: 27.0,
-    fat_g: 0.4,
-    fiber_g: 3.1,
-    sugar_g: 14.0,
-    sodium_mg: 1,
+    micros: { calcium_mg: 480, iron_mg: 0.2, potassium_mg: 100, vitamin_a_mcg: 195, vitamin_b12_mcg: 0.8 },
     isVeg: true,
   },
   {
     name: 'Sprouts',
-    alternateNames: ['Sprouted Moong', 'Moong Sprouts', 'Bean Sprouts'],
+    alternateNames: ['Sprouted Moong', 'Moong Sprouts', 'Bean Sprouts', 'Sprout Salad'],
     category: 'protein',
     standardUnit: 'bowl (100g)',
+    standardGrams: 100,
+    source: 'NIN IFCT 2017 (India)',
     calories: 105,
     protein_g: 7.8,
     carbohydrates_g: 18.0,
@@ -499,6 +791,126 @@ export const NUTRITION_DATABASE = [
     fiber_g: 5.2,
     sugar_g: 2.0,
     sodium_mg: 12,
+    micros: { calcium_mg: 38, iron_mg: 2.1, potassium_mg: 290, vitamin_c_mg: 13.0 },
+    isVeg: true,
+  },
+  {
+    name: 'Apple',
+    alternateNames: ['Fresh Apple', 'Red Apple'],
+    category: 'fruit',
+    standardUnit: 'piece (150g)',
+    standardGrams: 150,
+    source: 'USDA FoodData Central',
+    calories: 95,
+    protein_g: 0.5,
+    carbohydrates_g: 25.0,
+    fat_g: 0.3,
+    fiber_g: 4.4,
+    sugar_g: 19.0,
+    sodium_mg: 2,
+    micros: { calcium_mg: 11, iron_mg: 0.2, potassium_mg: 195, vitamin_c_mg: 8.4 },
+    isVeg: true,
+  },
+  {
+    name: 'Banana',
+    alternateNames: ['Ripe Banana', 'Kela'],
+    category: 'fruit',
+    standardUnit: 'piece (118g)',
+    standardGrams: 118,
+    source: 'USDA FoodData Central',
+    calories: 105,
+    protein_g: 1.3,
+    carbohydrates_g: 27.0,
+    fat_g: 0.4,
+    fiber_g: 3.1,
+    sugar_g: 14.0,
+    sodium_mg: 1,
+    micros: { calcium_mg: 6, iron_mg: 0.3, potassium_mg: 422, vitamin_c_mg: 10.3 },
+    isVeg: true,
+  },
+  {
+    name: 'Fruits',
+    alternateNames: ['Fruit Bowl', 'Mixed Fruits', 'Fresh Fruits', 'Fruit Salad'],
+    category: 'fruit',
+    standardUnit: 'bowl (150g)',
+    standardGrams: 150,
+    source: 'USDA FoodData Central',
+    calories: 90,
+    protein_g: 1.1,
+    carbohydrates_g: 22.0,
+    fat_g: 0.3,
+    fiber_g: 3.2,
+    sugar_g: 16.0,
+    sodium_mg: 3,
+    micros: { calcium_mg: 22, iron_mg: 0.4, potassium_mg: 280, vitamin_c_mg: 38.0, vitamin_a_mcg: 45 },
+    isVeg: true,
+  },
+  {
+    name: 'Nuts',
+    alternateNames: ['Mixed Nuts', 'Dry Fruits', 'Almonds', 'Badam', 'Walnuts', 'Roasted Peanuts', 'Peanuts', 'Cashews'],
+    category: 'snack',
+    standardUnit: 'serving (30g)',
+    standardGrams: 30,
+    source: 'USDA FoodData Central',
+    calories: 180,
+    protein_g: 6.0,
+    carbohydrates_g: 6.0,
+    fat_g: 15.5,
+    fiber_g: 2.8,
+    sugar_g: 1.3,
+    sodium_mg: 4,
+    micros: { calcium_mg: 65, iron_mg: 1.0, potassium_mg: 205 },
+    isVeg: true,
+  },
+  {
+    name: 'Buttermilk',
+    alternateNames: ['Chaas', 'Spiced Buttermilk', 'Majjiga', 'Neer Mor'],
+    category: 'beverage',
+    standardUnit: 'cup (250ml)',
+    standardGrams: 250,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 55,
+    protein_g: 3.2,
+    carbohydrates_g: 5.0,
+    fat_g: 2.2,
+    fiber_g: 0.2,
+    sugar_g: 4.5,
+    sodium_mg: 190,
+    micros: { calcium_mg: 120, iron_mg: 0.1, potassium_mg: 165, vitamin_b12_mcg: 0.3 },
+    isVeg: true,
+  },
+  {
+    name: 'Tea',
+    alternateNames: ['Chai', 'Masala Chai', 'Milk Tea'],
+    category: 'beverage',
+    standardUnit: 'cup (150ml)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 72,
+    protein_g: 2.1,
+    carbohydrates_g: 10.5,
+    fat_g: 2.4,
+    fiber_g: 0,
+    sugar_g: 8.0,
+    sodium_mg: 30,
+    micros: { calcium_mg: 75, potassium_mg: 95, vitamin_b12_mcg: 0.2 },
+    isVeg: true,
+  },
+  {
+    name: 'Coffee',
+    alternateNames: ['Filter Coffee', 'Milk Coffee', 'Black Coffee'],
+    category: 'beverage',
+    standardUnit: 'cup (150ml)',
+    standardGrams: 150,
+    source: 'NIN IFCT 2017 (India)',
+    calories: 68,
+    protein_g: 2.0,
+    carbohydrates_g: 9.0,
+    fat_g: 2.5,
+    fiber_g: 0,
+    sugar_g: 7.0,
+    sodium_mg: 28,
+    micros: { calcium_mg: 72, potassium_mg: 110, vitamin_b12_mcg: 0.2 },
     isVeg: true,
   },
 ];
@@ -510,41 +922,76 @@ export const findNutritionInDatabase = (foodName = '') => {
   if (!foodName || typeof foodName !== 'string') return null;
   const q = foodName.trim().toLowerCase();
 
-  // Exact match first
-  let match = NUTRITION_DATABASE.find(f => f.name.toLowerCase() === q);
+  let match = NUTRITION_DATABASE.find((f) => f.name.toLowerCase() === q);
   if (match) return { ...match, matchType: 'exact' };
 
-  // Alternate names exact match
-  match = NUTRITION_DATABASE.find(f =>
-    f.alternateNames && f.alternateNames.some(alt => alt.toLowerCase() === q)
+  match = NUTRITION_DATABASE.find(
+    (f) => f.alternateNames && f.alternateNames.some((alt) => alt.toLowerCase() === q)
   );
   if (match) return { ...match, matchType: 'alternate' };
 
-  // Partial substring match
-  match = NUTRITION_DATABASE.find(f =>
-    q.includes(f.name.toLowerCase()) || f.name.toLowerCase().includes(q)
-  );
-  if (match) return { ...match, matchType: 'partial' };
-
-  // Alternate names partial match
-  match = NUTRITION_DATABASE.find(f =>
-    f.alternateNames && f.alternateNames.some(alt => q.includes(alt.toLowerCase()) || alt.toLowerCase().includes(q))
-  );
-  if (match) return { ...match, matchType: 'partial_alternate' };
+  // Prefer longest matching food/alternate name to avoid "rice" beating "curd rice" or "boondi" beating "boondi raita"
+  const candidates = [];
+  for (const f of NUTRITION_DATABASE) {
+    const names = [f.name, ...(f.alternateNames || [])];
+    for (const n of names) {
+      const nl = n.toLowerCase();
+      if (q.includes(nl) || nl.includes(q)) {
+        candidates.push({ item: f, score: nl.length, exactContains: q.includes(nl) ? 1 : 0 });
+      }
+    }
+  }
+  candidates.sort((a, b) => b.exactContains - a.exactContains || b.score - a.score);
+  if (candidates.length > 0) {
+    return { ...candidates[0].item, matchType: 'partial' };
+  }
 
   return null;
 };
 
 /**
+ * Convert user-selected portion (grams, ml, pieces, cups, bowls, plates, servings)
+ * into a multiplier relative to the food's standard unit weight.
+ */
+export const computePortionMultiplier = (quantity = 1, unit = 'serving', dbItem = null) => {
+  const qty = Math.max(0.1, Number(quantity) || 1);
+  const stdGrams = dbItem?.standardGrams || 100;
+  const u = String(unit || '').trim().toLowerCase();
+
+  // Explicit weight/volume units
+  if (u === 'g' || u === 'gram' || u === 'grams' || u === 'gm' || u === 'gms') {
+    return qty / stdGrams;
+  }
+  if (u === 'ml' || u === 'milliliter' || u === 'milliliters') {
+    return qty / stdGrams;
+  }
+  // Cup / bowl / plate heuristics when standard unit differs
+  if (u.startsWith('cup') && !dbItem?.standardUnit?.toLowerCase().includes('cup')) {
+    return (qty * 150) / stdGrams;
+  }
+  if (u.startsWith('bowl') && !dbItem?.standardUnit?.toLowerCase().includes('bowl')) {
+    return (qty * 150) / stdGrams;
+  }
+  if (u.startsWith('plate') && !dbItem?.standardUnit?.toLowerCase().includes('plate')) {
+    return (qty * 250) / stdGrams;
+  }
+  if (u.startsWith('tbsp') || u.startsWith('tablespoon')) {
+    return (qty * 15) / stdGrams;
+  }
+
+  // Default: piece / serving / matching standard unit scales linearly by qty
+  return qty;
+};
+
+/**
  * STAGE 5: NUTRITION SERVICE
- * Calculates estimated nutrition for an item or a set of items based on database lookup and portion multiplier.
+ * Calculates estimated nutrition with macros + available vitamins/minerals and source attribution.
+ * NEVER invents nutrition numbers for unknown foods!
  */
 export const calculateFoodNutrition = ({
   foodName,
   quantity = 1,
-  unit = 'serving',
-  brand = null,
-  barcode = null,
+  unit = '',
 }) => {
   const dbItem = findNutritionInDatabase(foodName);
 
@@ -552,7 +999,8 @@ export const calculateFoodNutrition = ({
     return {
       name: foodName,
       quantity: Number(quantity) || 1,
-      unit,
+      unit: unit || 'serving',
+      standardGrams: null,
       nutrition: {
         calories: null,
         protein_g: null,
@@ -562,55 +1010,93 @@ export const calculateFoodNutrition = ({
         sugar_g: null,
         sodium_mg: null,
       },
-      nutritionSource: 'estimate',
+      micros: {},
+      nutritionSource: 'unavailable',
+      nutritionSourceLabel: 'Unavailable — please enter or verify',
       isReliable: false,
-      message: 'Nutrition information could not be reliably determined for this food.',
+      isEstimated: true,
+      message: 'Reliable nutrition data could not be found for this food. Please edit the food name or enter values manually.',
     };
   }
 
-  const qty = Math.max(0.25, Number(quantity) || 1);
+  const effectiveUnit = unit || dbItem.standardUnit;
+  const multiplier = computePortionMultiplier(quantity, effectiveUnit, dbItem);
+  const scale = (v, decimals = 1) => {
+    if (v === undefined || v === null) return null;
+    const factor = Math.pow(10, decimals);
+    return Math.round(Number(v) * multiplier * factor) / factor;
+  };
+
+  const scaledMicros = {};
+  if (dbItem.micros) {
+    for (const [k, v] of Object.entries(dbItem.micros)) {
+      scaledMicros[k] = scale(v, k.includes('mcg') ? 2 : 1);
+    }
+  }
 
   return {
     name: dbItem.name,
     category: dbItem.category,
-    quantity: Math.round(qty * 10) / 10,
-    unit: unit || dbItem.standardUnit,
+    quantity: Math.round((Number(quantity) || 1) * 100) / 100,
+    unit: effectiveUnit,
+    standardUnit: dbItem.standardUnit,
+    standardGrams: dbItem.standardGrams,
+    estimatedGrams: Math.round(multiplier * dbItem.standardGrams),
     nutrition: {
-      calories: Math.round(dbItem.calories * qty),
-      protein_g: Math.round(dbItem.protein_g * qty * 10) / 10,
-      carbohydrates_g: Math.round(dbItem.carbohydrates_g * qty * 10) / 10,
-      fat_g: Math.round(dbItem.fat_g * qty * 10) / 10,
-      fiber_g: Math.round(dbItem.fiber_g * qty * 10) / 10,
-      sugar_g: Math.round((dbItem.sugar_g || 0) * qty * 10) / 10,
-      sodium_mg: Math.round((dbItem.sodium_mg || 0) * qty),
+      calories: scale(dbItem.calories, 0),
+      protein_g: scale(dbItem.protein_g, 1),
+      carbohydrates_g: scale(dbItem.carbohydrates_g, 1),
+      fat_g: scale(dbItem.fat_g, 1),
+      fiber_g: scale(dbItem.fiber_g, 1),
+      sugar_g: scale(dbItem.sugar_g || 0, 1),
+      sodium_mg: scale(dbItem.sodium_mg || 0, 0),
     },
+    micros: scaledMicros,
     nutritionSource: 'database',
+    nutritionSourceLabel: dbItem.source || 'NIN IFCT 2017 (India) / USDA',
     isReliable: true,
+    isEstimated: true,
   };
 };
 
 /**
- * Calculates total nutrition across multiple detected food items in a meal.
+ * Calculates total macros AND available vitamins/minerals across multiple detected food items.
  */
 export const calculateMealTotals = (items = []) => {
-  return items.reduce((acc, item) => {
-    const nut = item.nutrition || {};
-    return {
-      calories: acc.calories + (Number(nut.calories) || 0),
-      protein_g: Math.round((acc.protein_g + (Number(nut.protein_g) || 0)) * 10) / 10,
-      carbohydrates_g: Math.round((acc.carbohydrates_g + (Number(nut.carbohydrates_g) || 0)) * 10) / 10,
-      fat_g: Math.round((acc.fat_g + (Number(nut.fat_g) || 0)) * 10) / 10,
-      fiber_g: Math.round((acc.fiber_g + (Number(nut.fiber_g) || 0)) * 10) / 10,
-      sugar_g: Math.round((acc.sugar_g + (Number(nut.sugar_g) || 0)) * 10) / 10,
-      sodium_mg: Math.round((acc.sodium_mg + (Number(nut.sodium_mg) || 0))),
-    };
-  }, {
-    calories: 0,
-    protein_g: 0,
-    carbohydrates_g: 0,
-    fat_g: 0,
-    fiber_g: 0,
-    sugar_g: 0,
-    sodium_mg: 0,
-  });
+  const microsTotal = {};
+  const totals = items.reduce(
+    (acc, item) => {
+      const nut = item.nutrition || {};
+      if (item.micros && typeof item.micros === 'object') {
+        for (const [k, v] of Object.entries(item.micros)) {
+          if (Number.isFinite(Number(v))) {
+            microsTotal[k] = Math.round(((microsTotal[k] || 0) + Number(v)) * 100) / 100;
+          }
+        }
+      }
+      return {
+        calories: acc.calories + (Number(nut.calories) || 0),
+        protein_g: Math.round((acc.protein_g + (Number(nut.protein_g) || 0)) * 10) / 10,
+        carbohydrates_g: Math.round((acc.carbohydrates_g + (Number(nut.carbohydrates_g) || 0)) * 10) / 10,
+        fat_g: Math.round((acc.fat_g + (Number(nut.fat_g) || 0)) * 10) / 10,
+        fiber_g: Math.round((acc.fiber_g + (Number(nut.fiber_g) || 0)) * 10) / 10,
+        sugar_g: Math.round((acc.sugar_g + (Number(nut.sugar_g) || 0)) * 10) / 10,
+        sodium_mg: Math.round(acc.sodium_mg + (Number(nut.sodium_mg) || 0)),
+      };
+    },
+    {
+      calories: 0,
+      protein_g: 0,
+      carbohydrates_g: 0,
+      fat_g: 0,
+      fiber_g: 0,
+      sugar_g: 0,
+      sodium_mg: 0,
+    }
+  );
+
+  return {
+    ...totals,
+    micros: microsTotal,
+  };
 };
